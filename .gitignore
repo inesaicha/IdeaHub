@@ -1,0 +1,23 @@
+# Dependencies
+/node_modules/
+/vendor/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+
+# Build files
+/dist/
+/build/
+
+# Logs
+*.log
+
+# System and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+# Backup files
+frontend/src/* - Copy.*
