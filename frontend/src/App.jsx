@@ -1705,6 +1705,7 @@ function AdminDashboard({ user, authLoading, onLogout, onShowLogin }) {
   const [processingId, setProcessingId] = useState(null)
   const [rejectionIdea, setRejectionIdea] = useState(null)
   const [rejectionReason, setRejectionReason] = useState('')
+  const [deletingComment, setDeletingComment] = useState(null)
 
   async function loadDashboard() {
     setLoading(true)
@@ -1793,16 +1794,25 @@ function AdminDashboard({ user, authLoading, onLogout, onShowLogin }) {
     }
   }
 
-  async function handleAdminDeleteComment(commentId) {
-    const confirmed = window.confirm('Are you sure you want to delete this comment?')
-    if (!confirmed) return
-
-    setProcessingId(commentId)
+  function handleAdminDeleteComment(comment) {
+    setDeletingComment(comment)
+    setError('')
+  }
+  
+  async function confirmAdminDeleteComment() {
+    if (!deletingComment || processingId !== null) return
+  
+    setProcessingId(deletingComment.id)
     setError('')
     setMessage('')
-
+  
     try {
-      await apiRequest(`/api/admin/comments/${commentId}`, { method: 'DELETE' })
+      await apiRequest(
+        `/api/admin/comments/${deletingComment.id}`,
+        { method: 'DELETE' }
+      )
+  
+      setDeletingComment(null)
       setMessage('Comment deleted successfully.')
       await loadDashboard()
     } catch (err) {
@@ -1811,7 +1821,6 @@ function AdminDashboard({ user, authLoading, onLogout, onShowLogin }) {
       setProcessingId(null)
     }
   }
-
   if (authLoading) {
     return <div className="admin-loading">Checking account...</div>
   }
@@ -2018,7 +2027,7 @@ function AdminDashboard({ user, authLoading, onLogout, onShowLogin }) {
                         <button
                           className="admin-reject"
                           disabled={processingId === comment.id}
-                          onClick={() => handleAdminDeleteComment(comment.id)}
+                          onClick={() => handleAdminDeleteComment(comment)}
                         >
                           {processingId === comment.id ? 'Deleting...' : 'Delete comment'}
                         </button>
@@ -2089,6 +2098,60 @@ function AdminDashboard({ user, authLoading, onLogout, onShowLogin }) {
             </div>
           </div>
         )}
+
+{deletingComment && (
+  <div className="reject-modal-overlay">
+    <div className="reject-modal">
+      <div className="reject-modal-header">
+        <h2>Delete this comment?</h2>
+
+        <button
+          type="button"
+          className="reject-close"
+          onClick={() => setDeletingComment(null)}
+        >
+          ×
+        </button>
+      </div>
+
+      <p>
+        Are you sure you want to permanently delete this comment?
+      </p>
+
+      <div className="admin-delete-preview">
+        <strong>
+          {deletingComment.user?.full_name ||
+            deletingComment.user?.username ||
+            'Unknown user'}
+        </strong>
+
+        <p>{deletingComment.content}</p>
+      </div>
+
+      <div className="reject-modal-actions">
+        <button
+          type="button"
+          className="reject-cancel"
+          onClick={() => setDeletingComment(null)}
+          disabled={processingId !== null}
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          className="admin-reject"
+          onClick={confirmAdminDeleteComment}
+          disabled={processingId === deletingComment.id}
+        >
+          {processingId === deletingComment.id
+            ? 'Deleting...'
+            : 'Delete comment'}
+        </button>
+      </div>
+    </div>
+  </div>
+)}
       </main>
     </div>
   )
